@@ -155,7 +155,7 @@ Table: Design decisions and reasons | 40,60
 |---|---|
 | One features.py for training and serving | New animals are prepared in the same way as the training data. The notebook checks that both outputs are identical. |
 | MongoDB Atlas Local for records and vectors | One database container stores plans, logs and embeddings. No separate vector database is needed. |
-| Prediction tool uses HTTP | The agent consumes the model API as the brief requires, and each call is logged. |
+| Prediction tool uses HTTP | The agent and the web page use the same model API, and each call is logged. |
 | LangChain create_agent with typed tools | Pydantic checks the tool arguments before a tool runs. |
 | Provider set by an environment variable | Gemini can be replaced with DeepSeek without a code change. The DeepSeek option has not been tested. |
 | Server-side proxy in the frontend | The browser needs only one address, and the same image runs on any host. |
@@ -264,10 +264,11 @@ The evaluation also showed where staff should be careful. About one prediction i
 
 # 8. Submission links
 
+- **Source code.** https://github.com/VonLan233/-swe402-shelter-advisor
+- **Notebook with outputs.** https://github.com/VonLan233/-swe402-shelter-advisor/blob/main/notebook/SWE402_Assignment.ipynb
 - **Backend image.** https://hub.docker.com/r/vonlan233/shelter-advisor-backend
 - **Frontend image.** https://hub.docker.com/r/vonlan233/shelter-advisor-frontend
 - **Demonstration video.** https://drive.google.com/file/d/1NEKaM8k0NAacxBBTUhwKAhc7SyBAXx92/view?usp=sharing
-- **Notebook and source code.** SWE402_Assignment.ipynb and SWE2309518_SWE402_SourceCode.zip.
 
 ### Comparison with the recorded demonstration
 
