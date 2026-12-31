@@ -1,0 +1,23 @@
+digraph G {
+  rankdir=TB; fontname="Times-Roman"; nodesep=0.3; ranksep=0.5; splines=polyline;
+  node [shape=box, style=filled, fontname="Times-Roman", fontsize=13, fillcolor="#ffffff", color="#222222", margin="0.14,0.07"];
+  edge [fontname="Times-Roman", fontsize=12, color="#222222", arrowsize=0.7];
+  user [label=<<B>Shelter staff</B><BR/>(browser)>, shape=oval, fillcolor="#eeeeee"];
+  subgraph cluster_fe { label=<<B>Frontend container (Next.js, port 3000)</B>>; fontsize=14; labeljust=l; style=dashed; color="#555555";
+    ui [label=<<B>Web pages</B><BR/>Advisor, guidelines, saved plans>]; proxy [label=<<B>/api/* route handler</B><BR/>Server-side proxy>]; {rank=same; ui; proxy;} }
+  subgraph cluster_be { label=<<B>Backend container (FastAPI, port 8000)</B>>; fontsize=14; labeljust=l; style=dashed; color="#555555";
+    api [label=<<B>API endpoints</B><BR/>/predict  /ask  /agent<BR/>/cases  /events  /history  /health>, fillcolor="#e6e8ea"];
+    agent [label=<<B>AI agent</B><BR/>LangChain create_agent<BR/>(LangGraph ReAct loop)>, fillcolor="#e6e8ea"];
+    t1 [label=<<B>predict_adoption</B><BR/>HTTP call to /predict>]; t2 [label=<<B>search_shelter_guidelines</B><BR/>Retrieval tool>]; t3 [label=<<B>Action tools</B><BR/>save_case_plan<BR/>schedule_follow_up>];
+    model [label=<<B>Data mining model</B><BR/>Tuned Random Forest (joblib)<BR/>and features.py>, fillcolor="#e6e8ea"];
+    rag [label=<<B>RAG pipeline</B><BR/>Clean, chunk, embed,<BR/>search, answer, cite>, fillcolor="#e6e8ea"]; }
+  subgraph cluster_db { label=<<B>Database container (MongoDB Atlas Local, port 27017)</B>>; fontsize=14; labeljust=l; labelloc=b; style=dashed; color="#555555";
+    logs [label=<<B>requests</B><BR/>Request log>, shape=cylinder]; cases [label=<<B>case_plans, events</B><BR/>Plans and follow-ups>, shape=cylinder]; chunks [label=<<B>chunks</B><BR/>Text and vectors>, shape=cylinder]; }
+  subgraph cluster_ext { label=<<B>Hosted APIs</B>>; fontsize=14; labeljust=l; labelloc=b; style=dashed; color="#555555";
+    llm [label=<<B>LLM</B><BR/>Gemini 3.5 Flash-Lite<BR/>(or DeepSeek)>]; emb [label=<<B>Embeddings</B><BR/>gemini-embedding-001>]; }
+  user -> ui; ui -> proxy; proxy -> api;
+  api -> agent [label=" /agent"]; api -> model [label=" /predict"]; api -> rag [label=" /ask"]; api -> logs [label=" log"];
+  agent -> t1; agent -> t2; agent -> t3; agent -> llm [label=" choose tools"];
+  t1 -> model [style=dashed, label=" via /predict"]; t2 -> rag; t3 -> cases;
+  rag -> chunks; rag -> emb; rag -> llm;
+}

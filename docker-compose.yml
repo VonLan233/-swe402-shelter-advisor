@@ -1,0 +1,53 @@
+# The coursework stack owns its volumes independently of prior development runs.
+name: swe402-shelter-advisor
+services:
+  mongo:
+    image: mongodb/mongodb-atlas-local:8.0   # MongoDB with Atlas Vector Search support
+    hostname: mongo
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: [mongo-data:/data/db, mongo-config:/data/configdb]
+    healthcheck:
+      # A MongoDB ping can succeed while Atlas Search is still starting.
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          : > /dev/tcp/127.0.0.1/27027 &&
+          mongosh --quiet --eval "if (!db.hello().isWritablePrimary) quit(1);
+          db.getSiblingDB('shelter_advisor').chunks.getSearchIndexes()"
+      interval: 5s
+      timeout: 10s
+      start_period: 30s
+      retries: 12
+
+  backend:
+    image: ${DOCKERHUB_USER:-vonlan233}/shelter-advisor-backend:latest
+    build: ./backend
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?directConnection=true
+      PREDICT_API_URL: http://localhost:8000/predict
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      # Prediction is available before the background embedding job finishes.
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  frontend:
+    image: ${DOCKERHUB_USER:-vonlan233}/shelter-advisor-frontend:latest
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  mongo-config:
