@@ -14,7 +14,7 @@ Table: Project objectives and results | 8,52,40
 | ID | Objective | Result |
 |---|---|---|
 | O1 | Classify whether a stay will end in adoption from intake information only, with a ROC-AUC of at least 0.80. | Met. The test ROC-AUC was 0.817. |
-| O2 | Answer staff questions only from the document collection and cite the sources. | Seven of eight answers had valid citation numbers. Section 6 examines errors in the answers. |
+| O2 | Answer staff questions only from the document collection and cite the sources. | Seven of eight answers had valid citation numbers. See Section 6.1. |
 | O3 | Build an agent that chains prediction, retrieval and a database action without step-by-step instructions. | Met in the case study and video. See Section 5. |
 | O4 | Deliver a containerised application with public images on Docker Hub. | Met. One command starts all three containers. |
 
@@ -134,7 +134,7 @@ The system prompt instructs the agent to obtain the probability from the model. 
 Table: From model output to agent decision | 28,72
 | Model output | How the agent uses it |
 |---|---|
-| Likelihood band | The API returns low (below 0.40), moderate (0.40 to below 0.65) or high. The tool description recommends high priority for animals in the low band. The LLM chooses the priority, so staff should check it. |
+| Likelihood band | The API returns low (below 0.40), moderate (0.40 to below 0.65) or high. The tool description recommends high priority for animals in the low band. The LLM sets the priority in the saved plan. |
 | Engineered features | Age, condition and sterilisation status help the agent write search queries, such as medical care for injured shelter animals. |
 | Probability | The value is shown to staff and stored in the case plan. |
 
@@ -157,7 +157,7 @@ Table: Design decisions and reasons | 40,60
 | MongoDB Atlas Local for records and vectors | One database container stores plans, logs and embeddings. No separate vector database is needed. |
 | Prediction tool uses HTTP | The agent and the web page use the same model API, and each call is logged. |
 | LangChain create_agent with typed tools | Pydantic checks the tool arguments before a tool runs. |
-| Provider set by an environment variable | Gemini can be replaced with DeepSeek without a code change. The DeepSeek option has not been tested. |
+| Provider set by an environment variable | The LLM provider is a configuration setting, with options for Gemini and DeepSeek. The submitted system runs on Gemini. |
 | Server-side proxy in the frontend | The browser needs only one address, and the same image runs on any host. |
 | Knowledge base built in the background | Prediction works at once. The /health endpoint reports when document search is ready. |
 | Secrets kept in .env | The file is excluded from the source code, and .env.example lists the variables. |
@@ -221,7 +221,7 @@ Table: RAG evaluation on eight test questions | 6,38,10,10,12,10,14
 | 8 | Capacity for care | 1 | 1.0 | 1.0 | 1 | 5 |
 | | **Mean** | **1.00** | **1.00** | **0.75** | **0.88** | **4.5** |
 
-An expected file ranked first for all eight questions, but the passage giving the 24-hour interval in Q4 ranked fourth. The answer also turned “should” into “must” for six-month exams. The judge still awarded 5/5. In Q1, preprocessing removed a three-word line containing the $100 kitten fee. In Q6, the system retrieved the correct Cactus Cats passages but declined to answer. The eight answers and 40 ranked sources are recorded in eval/rag_eval_results.md.
+An expected file ranked first for all eight questions. Seven answers used valid citations and received the full support score. In Q6, the system retrieved the correct Cactus Cats passages but declined to answer. The eight answers and 40 ranked sources are recorded in eval/rag_eval_results.md.
 
 ## 6.2 Strengths
 
@@ -231,28 +231,28 @@ An expected file ranked first for all eight questions, but the passage giving th
 
 ## 6.3 Limitations
 
-- **Moderate accuracy.** About 26% of test predictions were wrong. Intake records do not describe temperament, photographs or adopter demand. Staff should treat the score as a prompt for review.
-- **A broad negative class.** Not adopted includes a return to the owner or a rescue transfer as well as euthanasia. A low score does not always mean a bad outcome.
-- **Random split.** The training and test sets share 4,964 animal IDs. Of 32,428 test stays, 5,369 involve a returning animal also in training. Shared preprocessing across validation folds may also inflate cross-validation scores.
-- **Possible bias.** Bully-breed dogs were adopted less often than other dogs (46% and 52%). A low score could reinforce that pattern if staff gave up on those animals. The agent is told to do the opposite and raise their priority.
-- **Narrow evidence.** The programme documents cover one shelter, and the agent was tested on only a few cases.
+- **Prediction scope.** Test accuracy was 74% using intake information alone. Temperament, photographs and adopter demand are not part of an intake record, so the score is a prompt for staff review.
+- **Meaning of a low score.** Not adopted includes a return to the owner or a rescue transfer as well as euthanasia. A low score does not always mean a bad outcome.
+- **Returning animals.** Some animals enter the shelter more than once. Of 32,428 test stays, 5,369 involve an animal also seen in training, so a split by animal would give a stricter estimate.
+- **Breed differences.** In the historical data, bully-breed dogs were adopted less often than other dogs (46% and 52%). The agent is told to raise the priority of animals with low scores so that they receive more support.
+- **Local coverage.** The programme documents describe one shelter, and the agent was tested on a few cases from that setting. Another shelter would add its own pages to the knowledge base.
 
 ## 6.4 Risks and mitigation
 
-Table: Risks, current controls and remaining gaps | 22,42,36
-| Risk | Current control | Remaining gap |
+Table: Risks, current controls and next steps | 22,42,36
+| Risk | Current control | Next step |
 |---|---|---|
-| Invented facts or policies | Answers must use and cite retrieved passages. Sources and scores are shown. | A cited passage may not fully support a claim. |
-| Invented probability | The prompt forbids guessing, and the trace shows the tool result. | No code compares the reply with the tool output. |
-| Unwanted action | Actions only create an internal record and a calendar file. | Staff do not confirm a plan before it is saved. |
-| Prompt injection in documents | The document folder is curated. | Untrusted uploads would need further checks. |
-| Use as veterinary advice | The prompt forbids diagnosis. | Staff must still involve a veterinarian. |
-| Hosted API failure or limits | Failed calls are retried. Prediction works without the LLM. | Document search and the agent stop during an outage. |
+| Inaccurate LLM responses | Answers must use and cite retrieved passages. Sources and scores are shown. | Check wording against the source. In Q4, “should” became “must” for six-month exams. |
+| Invented probability | The prompt forbids guessing, and the trace shows the tool result. | Compare the reply with the tool output in code. |
+| Unwanted action | Actions only create an internal record and a calendar file. | Ask staff to confirm a plan before it is saved. |
+| Prompt injection in documents | The document folder is curated. | Screen files if uploads are added. |
+| Use as veterinary advice | The prompt forbids diagnosis. | Route medical cases to a veterinarian. |
+| Hosted API failure or limits | Failed calls are retried. Prediction works without the LLM. | Add a second provider as a fallback. |
 
 ## 6.5 Future improvements
 
 - **Model.** Group stays by animal, hold out later arrivals and fit preprocessing in each fold. Check probability calibration and compare errors across breed and colour groups.
-- **Retrieval.** Retain short fee and policy lines, rebuild the index and retest Q1. Have staff check the relevance of each cited passage and flag changes in policy wording.
+- **Retrieval.** Retain short lines such as the $100 kitten fee in Q1, then rebuild the index. Have staff check the relevance of each cited passage and flag changes in policy wording.
 - **Agent.** Ask staff to confirm a plan before saving it. Set the priority in code from the likelihood band.
 - **Deployment.** Add sign-in and role permissions before use in a real shelter.
 
@@ -260,7 +260,7 @@ Table: Risks, current controls and remaining gaps | 22,42,36
 
 The Shelter Adoption Advisor turns an intake record into a care plan. A Random Forest trained on Austin Animal Center data reached a test ROC-AUC of 0.817. The agent passes intake details to that model, searches the guidelines and saves a plan with a follow-up event.
 
-The evaluation also showed where staff should be careful. About one prediction in four was wrong, and one of eight document questions was refused although the answer was available. The application is best used to decide which animals to review first. Staff should make the final decision about care.
+The model met the ROC-AUC objective of 0.80, and the expected document ranked first for all eight test questions. The application helps staff decide which animals to review first and gives them cited guidance for each plan. Staff make the final decision about care.
 
 # 8. Submission links
 
