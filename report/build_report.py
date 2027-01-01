@@ -104,7 +104,6 @@ def build(pages):
         for x in (s, e): x.set(qn("w:id"), str(1000 + n))
         s.set(qn("w:name"), f"_TocLQ{1000 + n}"); p._p.insert(1, s); p._p.append(e)
         if level == 1 and re.match(r"[1-6]\.|References", text): p.paragraph_format.page_break_before = True
-        if text == "References": p.alignment = 1
         return p
 
     def table(rows, widths):
