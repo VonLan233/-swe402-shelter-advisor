@@ -4,9 +4,7 @@ The Shelter Adoption Advisor is a web application for intake staff at an animal 
 
 ## 1.1 Problem statement
 
-Many public shelters work close to capacity. Each extra day in a kennel costs space, staff time and money, and it adds to the animal's stress and disease risk. Staff decide from experience which animals need a foster home, medical care or a featured listing. That decision often comes after an animal has already waited for weeks.
-
-Written guidance exists, but it is long. The guidelines of the Association of Shelter Veterinarians (ASV, 2022) run to 84 pages, and busy intake staff rarely have time to consult them.
+Many public shelters work close to capacity. Each extra day in a kennel costs space, staff time and money, and it adds to the animal's stress and disease risk. Staff decide from experience which animals need a foster home, medical care or a featured listing, and that decision often comes after an animal has already waited for weeks. Written guidance exists, but it is long. The guidelines of the Association of Shelter Veterinarians (ASV, 2022) run to 84 pages, and busy intake staff rarely have time to consult them.
 
 ## 1.2 Objectives
 
@@ -37,9 +35,7 @@ Table: Structured dataset used for data mining | 22,78
 | Modelling table | 162,136 cat and dog stays, each intake linked to its next outcome |
 | Target | adopted = 1 if the stay ends in adoption (50.9%), otherwise 0 |
 
-### Why this dataset is suitable
-
-These are real operational records with a clear binary target. The columns match what an intake clerk writes down, so the model can score a new arrival without information from the future. For example, the model uses sex upon intake because shelters often sterilise animals before adoption.
+The dataset suits this problem because it contains real operational records with a clear binary target. The columns match what an intake clerk writes down, so the model can score a new arrival without information from the future. For example, the model uses sex upon intake because shelters often sterilise animals before adoption.
 
 ## 2.2 Document collection
 
@@ -67,26 +63,15 @@ Table: Data quality issues and treatment | 42,58
 | 22,118 stays above the IQR limit of 4.7 years | Kept to represent older pets. No age exceeded the 25-year cap. |
 | Missing names (29% of intakes) and one missing sex | Names became a has_name flag. The missing sex became Unknown. |
 
-### Features
-
-Feature engineering produced 15 features. They include age in days, sex, sterilisation status, primary breed and colour, has_name, previous stays, and the month, weekday and hour of intake. Columns known only after the outcome were dropped.
-
-After an 80/20 split, categories with fewer than 200 training records were grouped as Other. One-hot encoding gave 122 columns. StandardScaler was fitted on the numeric attributes of the training set only.
+Feature engineering produced 15 features. They include age in days, sex, sterilisation status, primary breed and colour, has_name, previous stays, and the month, weekday and hour of intake. Columns known only after the outcome were dropped. After an 80/20 split, categories with fewer than 200 training records were grouped as Other. One-hot encoding gave 122 columns. StandardScaler was fitted on the numeric attributes of the training set only.
 
 ## 3.2 Exploratory findings
 
 Figure: Adoption rate by intake type, condition, sterilisation status and name | figures/rates.png | 17.4
 
-- **Age.** Animals of 3–6 months were adopted about 65% of the time. For animals over seven years the rate was 31%.
-- **Intake type.** Owner surrenders (67%) and abandoned animals (65%) were mostly adopted. Only 18% of Public Assist intakes were, and 64% of them returned to their owners.
-- **Name.** Animals with a name were adopted in 58% of stays, compared with 32% of those without one.
-- **Unknown sex.** Most of these animals were young kittens. Only 0.45% were adopted directly, while 83% were transferred to partner organisations.
-- **Condition.** Adoption rates were 36% for injured, 31% for sick and 25% for aged animals. For animals in normal condition the rate was 54%.
-- **Season.** Intakes peaked in May and June.
+Age and intake type showed clear differences. Animals of 3–6 months were adopted about 65% of the time, compared with 31% for animals over seven years. Owner surrenders (67%) and abandoned animals (65%) were mostly adopted. Only 18% of Public Assist intakes were, and 64% of them returned to their owners. Animals with a name were adopted in 58% of stays, compared with 32% of those without one. Health and sex at intake also mattered. Adoption rates were 54% for animals in normal condition, 36% for injured, 31% for sick and 25% for aged animals. Most animals of unknown sex were young kittens. Only 0.45% of this group were adopted directly, while 83% were transferred to partner organisations. Intakes peaked in May and June.
 
-### Correlation and association rules
-
-The correlation analysis linked has_name and Owner Surrender with adoption. Age, unknown sex and Public Assist intake had negative correlations. Apriori (Agrawal & Srikant, 1994) was then used with a minimum support of 0.03 and a minimum confidence of 0.6.
+The correlation analysis linked has_name and Owner Surrender with adoption. Age, unknown sex and Public Assist intake had negative correlations. Apriori (Agrawal & Srikant, 1994) was then used with a minimum support of 0.03 and a minimum confidence of 0.6 to find combinations of attributes linked to each outcome.
 
 Table: Selected association rules | 62,20,18
 | Rule | Confidence | Lift |
@@ -109,9 +94,7 @@ Table: Cross-validation results for four classifiers | 34,14,14,12,12,14
 
 The Random Forest had the best accuracy, F1 and ROC-AUC. Both tree-based models beat Logistic Regression, which suggests that the relationships are not linear. Age is one example: adoption is low for newborns, high for young animals and lower again for seniors.
 
-### Hyperparameter tuning
-
-GridSearchCV tried 18 combinations of tree count, maximum depth and minimum leaf size. The best used 200 trees, a depth of 25 and a leaf size of 1, with a cross-validated ROC-AUC of 0.812.
+GridSearchCV was then used to tune the Random Forest. It tried 18 combinations of tree count, maximum depth and minimum leaf size. The best used 200 trees, a depth of 25 and a leaf size of 1, with a cross-validated ROC-AUC of 0.812.
 
 Table: Results on the held-out test set of 32,428 stays | 34,14,14,12,12,14
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
@@ -123,9 +106,7 @@ Figure: Confusion matrix and ROC curve of the tuned Random Forest | figures/conf
 
 Tuning raised recall from 0.773 to 0.829 at the cost of some precision. Accuracy and ROC-AUC changed little. Age (0.17) and has_name (0.10) had the highest feature importance. This measure favours numeric attributes with many values, so it was read together with the findings in Section 3.2.
 
-### Saving and serving the model
-
-The model is saved with joblib together with the scaler, column list, category lists and median ages. FastAPI serves it at POST /predict. In the notebook, an unnamed three-year-old stray pit bull mix scored 0.36 (low). A named three-month-old kitten surrendered by its owner scored 0.63 (moderate).
+The final model is saved with joblib together with the scaler, column list, category lists and median ages. FastAPI serves it at POST /predict. In the notebook, an unnamed three-year-old stray pit bull mix scored 0.36 (low). A named three-month-old kitten surrendered by its owner scored 0.63 (moderate).
 
 ## 3.4 How the agent uses the prediction
 
@@ -165,10 +146,7 @@ Table: Design decisions and reasons | 40,60
 
 ## 4.3 Retrieval pipeline
 
-- **Preprocessing.** The pipeline filters running headers, page numbers and short menu lines. Hyphenated words are joined, and the chapter name is kept as metadata.
-- **Chunking.** Sentence-aware chunks of about 180 words overlap by two sentences. The collection gives 420 chunks: 384 from the ASV guidelines and 36 from the Austin pages.
-- **Embedding and search.** The gemini-embedding-001 model creates 768-dimension vectors. MongoDB $vectorSearch compares them by cosine similarity and returns the top five passages.
-- **Answering.** Gemini 3.5 Flash-Lite answers from the numbered passages only. The response lists each file, its similarity score and the PDF page where applicable. The agent retrieves four passages per query and can run multiple searches.
+The pipeline first cleans the documents by filtering running headers, page numbers and short menu lines. Hyphenated words are joined, and the chapter name is kept as metadata. The text is then split into sentence-aware chunks of about 180 words that overlap by two sentences. The collection gives 420 chunks: 384 from the ASV guidelines and 36 from the Austin pages. The gemini-embedding-001 model turns each chunk into a 768-dimension vector. MongoDB $vectorSearch compares the vectors by cosine similarity and returns the top five passages for a question. Gemini 3.5 Flash-Lite then answers from the numbered passages only. The response lists each file, its similarity score and the PDF page where applicable. The agent retrieves four passages per query and can run multiple searches.
 
 # 5. Application results
 
@@ -178,8 +156,7 @@ The screenshots show a run with the published images and an initially empty data
 
 Figure: Intake card with the prediction (left) and the agent's reply (right) | figures/ui_advisor.png | 15.2
 
-- **Prediction.** The model returned a probability of 0.107, which falls in the low band. The intake card shows it as 11%.
-- **Reply.** Each of the four recommended actions cites pages from the ASV guidelines. The two labels under the reply confirm the saved case and link to the calendar file.
+The model returned a probability of 0.107, which falls in the low band, and the intake card shows it as 11%. Each of the four recommended actions in the reply cites pages from the ASV guidelines. The two labels under the reply confirm the saved case and link to the calendar file. The tool calls behind this reply are listed below.
 
 Table: Tool calls made for the injured dog | 8,34,58
 | Step | Tool | Input or result |
@@ -225,17 +202,11 @@ An expected file ranked first for all eight questions. Seven answers used valid 
 
 ## 6.2 Strengths
 
-- **Advice that can be checked.** Predictions come from a model trained on real stays. Recommendations carry a file name and, for the PDF, a page number.
-- **Useful on the first day.** The model uses only information available at intake.
-- **Visible reasoning.** Staff can open the tool trace to see the inputs and results behind a plan.
+The main strength is that staff can check the advice. Predictions come from a model trained on real stays, and recommendations carry a file name and, for the PDF, a page number. Staff can also open the tool trace to see the inputs and results behind a plan. The application is useful on the first day of a stay because the model uses only information available at intake.
 
 ## 6.3 Limitations
 
-- **Prediction scope.** Test accuracy was 74% using intake information alone. Temperament, photographs and adopter demand are not part of an intake record, so the score is a prompt for staff review.
-- **Meaning of a low score.** Not adopted includes a return to the owner or a rescue transfer as well as euthanasia. A low score does not always mean a bad outcome.
-- **Returning animals.** Some animals enter the shelter more than once. Of 32,428 test stays, 5,369 involve an animal also seen in training, so a split by animal would give a stricter estimate.
-- **Breed differences.** In the historical data, bully-breed dogs were adopted less often than other dogs (46% and 52%). The agent is told to raise the priority of animals with low scores so that they receive more support.
-- **Local coverage.** The programme documents describe one shelter, and the agent was tested on a few cases from that setting. Another shelter would add its own pages to the knowledge base.
+The first limitation is the scope of the prediction. Test accuracy was 74% using intake information alone. Temperament, photographs and adopter demand are not part of an intake record, so the score is a prompt for staff review. A low score does not always mean a bad outcome either, because the not adopted class includes a return to the owner or a rescue transfer as well as euthanasia. The data also affects how the results should be read. Some animals enter the shelter more than once. Of 32,428 test stays, 5,369 involve an animal also seen in training, so a split by animal would give a stricter estimate. In the historical data, bully-breed dogs were adopted less often than other dogs (46% and 52%). The agent is told to raise the priority of animals with low scores so that they receive more support. Finally, the programme documents describe one shelter, and the agent was tested on a few cases from that setting. Another shelter would add its own pages to the knowledge base.
 
 ## 6.4 Risks and mitigation
 
@@ -251,28 +222,24 @@ Table: Risks, current controls and next steps | 22,42,36
 
 ## 6.5 Future improvements
 
-- **Model.** Group stays by animal, hold out later arrivals and fit preprocessing in each fold. Check probability calibration and compare errors across breed and colour groups.
-- **Retrieval.** Retain short lines such as the $100 kitten fee in Q1, then rebuild the index. Have staff check the relevance of each cited passage and flag changes in policy wording.
-- **Agent.** Ask staff to confirm a plan before saving it. Set the priority in code from the likelihood band.
-- **Deployment.** Add sign-in and role permissions before use in a real shelter.
+The next version of the model would group stays by animal, hold out later arrivals and fit preprocessing in each fold. Probability calibration and errors across breed and colour groups would also be checked. For retrieval, short lines such as the $100 kitten fee in Q1 should be retained before the index is rebuilt. Staff could then check the relevance of each cited passage and flag changes in policy wording. The agent should ask staff to confirm a plan before saving it, and the priority could be set in code from the likelihood band. Sign-in and role permissions would be added before use in a real shelter.
 
 # 7. Conclusion
 
-The Shelter Adoption Advisor turns an intake record into a care plan. A Random Forest trained on Austin Animal Center data reached a test ROC-AUC of 0.817. The agent passes intake details to that model, searches the guidelines and saves a plan with a follow-up event.
-
-The model met the ROC-AUC objective of 0.80, and the expected document ranked first for all eight test questions. The application helps staff decide which animals to review first and gives them cited guidance for each plan. Staff make the final decision about care.
+The Shelter Adoption Advisor turns an intake record into a care plan. A Random Forest trained on Austin Animal Center data reached a test ROC-AUC of 0.817. The agent passes intake details to that model, searches the guidelines and saves a plan with a follow-up event. The model met the ROC-AUC objective of 0.80, and the expected document ranked first for all eight test questions. The application helps staff decide which animals to review first and gives them cited guidance for each plan. Staff make the final decision about care.
 
 # 8. Submission links
 
-- **Source code.** https://github.com/VonLan233/-swe402-shelter-advisor
-- **Notebook with outputs.** https://github.com/VonLan233/-swe402-shelter-advisor/blob/main/notebook/SWE402_Assignment.ipynb
-- **Backend image.** https://hub.docker.com/r/vonlan233/shelter-advisor-backend
-- **Frontend image.** https://hub.docker.com/r/vonlan233/shelter-advisor-frontend
-- **Demonstration video.** https://drive.google.com/file/d/1NEKaM8k0NAacxBBTUhwKAhc7SyBAXx92/view?usp=sharing
+The source code, notebook, Docker images and demonstration video are available at the links in Table 13. The demonstration video uses the published images and the same 420 indexed passages. Its case differs from the one in Section 5. Both dogs are eight-year-old injured strays. Figure 4 shows a neutered black Labrador Retriever mix (10.71%). The video shows an intact brown and white Pit Bull mix (10.41%, displayed as 10%). Several inputs differ, so the score difference cannot be attributed to a single feature. In the video the agent ran two searches, saved four actions at high priority and scheduled a review for 7 January 2027.
 
-### Comparison with the recorded demonstration
-
-The video uses the published images and the same 420 indexed passages. Both dogs are eight-year-old injured strays. Figure 4 shows a neutered black Labrador Retriever mix (10.71%). The video shows an intact brown and white Pit Bull mix (10.41%, displayed as 10%). Several inputs differ, so the score difference cannot be attributed to a single feature. In the video the agent ran two searches, saved four actions at high priority and scheduled a review for 7 January 2027.
+Table: Links to the submitted work | 26,74
+| Item | Link |
+|---|---|
+| Source code | https://github.com/VonLan233/-swe402-shelter-advisor |
+| Notebook with outputs | https://github.com/VonLan233/-swe402-shelter-advisor/blob/main/notebook/SWE402_Assignment.ipynb |
+| Backend image | https://hub.docker.com/r/vonlan233/shelter-advisor-backend |
+| Frontend image | https://hub.docker.com/r/vonlan233/shelter-advisor-frontend |
+| Demonstration video | https://drive.google.com/file/d/1NEKaM8k0NAacxBBTUhwKAhc7SyBAXx92/view?usp=sharing |
 
 # References
 

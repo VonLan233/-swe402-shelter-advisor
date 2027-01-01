@@ -57,6 +57,10 @@ def build(pages):
         body.remove(e)
     if "Title" not in d.styles:
         d.styles.add_style("Title", WD_STYLE_TYPE.PARAGRAPH).base_style = d.styles["Report Body"]
+    for name in ("Report Body", "标题 11", "标题 21"):  # Times New Roman, 1.5 lines; body 12 pt justified, headings 14 pt
+        st = d.styles[name]; st.font.name = "Times New Roman"; st.paragraph_format.line_spacing = 1.5
+        st.font.size = Pt(12 if name == "Report Body" else 14)
+    d.styles["Report Body"].paragraph_format.alignment = 3
     title = d.add_paragraph(style="Title")
     title.alignment = 1
     title.paragraph_format.space_before, title.paragraph_format.space_after = Pt(240), Pt(12)
@@ -152,7 +156,7 @@ def build(pages):
         elif l.startswith("- "): para("Screen Text", l[2:], after=5)
         elif refs:
             p = para("Report Body", l, after=0); p.alignment = 0; f = p.paragraph_format
-            f.line_spacing = 2.0; f.left_indent, f.first_line_indent = Cm(1.27), Cm(-1.27)
+            f.left_indent, f.first_line_indent = Cm(1.27), Cm(-1.27)
         else: para("Report Body", l, before=6 if after_table else None)
         after_table = False
 
